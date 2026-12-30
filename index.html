@@ -184,18 +184,19 @@
   <script type="module">
     // 1. CẤU HÌNH FIREBASE REALTIME DATABASE (thay bằng dự án của bạn)
     // Đặt USE_FIREBASE = true sau khi dán config và bật Realtime Database.
-    const USE_FIREBASE = false;
+    const USE_FIREBASE = true;
     const HOST_PIN_HASH = "2468"; // Chỉ chống bấm nhầm nội bộ; bảo mật thật hãy đặt Firebase Rules theo Auth/UID.
     const ROOM_PATH = "vietlott_office_room_1";
 
     const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT.firebaseapp.com",
-      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-      projectId: "YOUR_PROJECT",
-      storageBucket: "YOUR_PROJECT.appspot.com",
-      messagingSenderId: "000000000000",
-      appId: "1:000000000000:web:000000000000"
+  apiKey: "AIzaSyAtABbWn8BITbuwOV9TB773KNs9Uq5aCx8",
+  authDomain: "vietlot-c8082.firebaseapp.com",
+  databaseURL: "https://vietlot-c8082-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "vietlot-c8082",
+  storageBucket: "vietlot-c8082.firebasestorage.app",
+  messagingSenderId: "1047323679248",
+  appId: "1:1047323679248:web:e639e705b87252a3ff8895",
+  measurementId: "G-S8CDMH798Z"
     };
 
     const state = {
