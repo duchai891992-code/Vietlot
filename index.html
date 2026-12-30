@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vietlott Văn Phòng Live</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #131b33;
+      --card-2: #1a2545;
+      --text: #eef3ff;
+      --muted: #9fb0d6;
+      --accent: #ffbe0b;
+      --accent-2: #3a86ff;
+      --ok: #2ec4b6;
+      --warn: #ff595e;
+      --border: rgba(255,255,255,0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #18254d, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 20px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+      font-size: 0.85rem; font-weight: 600; background: var(--card-2); border: 1px solid var(--border);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
+    .dot.viewer { background: var(--accent-2); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; margin-top: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    .balls { display: flex; gap: 14px; justify-content: center; margin: 18px 0; }
+    .ball {
+      width: 78px; height: 78px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 1.8rem; font-weight: 800; color: #111;
+      background: radial-gradient(circle at 30% 30%, #fff7d6, var(--accent) 65%, #d98200);
+      box-shadow: 0 10px 25px rgba(255,190,11,0.28);
+    }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .stat { background: var(--card-2); border-radius: 12px; padding: 12px; text-align: center; }
+    .stat .v { font-size: 1.15rem; font-weight: 700; color: var(--accent); }
+    .stat .k { font-size: 0.8rem; color: var(--muted); }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    input, button {
+      border-radius: 10px; border: 1px solid var(--border); font-size: 0.95rem; padding: 10px 12px;
+    }
+    input { background: var(--card-2); color: var(--text); flex: 1; min-width: 140px; }
+    button {
+      background: var(--accent-2); color: #fff; font-weight: 600; cursor: pointer; border: none;
+    }
+    button.gold { background: var(--accent); color: #111; }
+    button.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    button.danger { background: var(--warn); color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .num-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+    .num-btn {
+      padding: 10px 0; background: var(--card-2); color: var(--text); border: 1px solid var(--border); font-weight: 700;
+    }
+    .num-btn.active { background: var(--accent); color: #111; border-color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .hit-3 { color: var(--accent); font-weight: 800; }
+    .hit-2 { color: var(--ok); font-weight: 700; }
+    .host-only { display: none; }
+    body.is-host .host-only { display: block; }
+    body.is-host .row.host-only { display: flex; }
+    .note { color: var(--muted); font-size: 0.85rem; line-height: 1.45; margin-top: 10px; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; place-items: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; width: 100%; max-width: 360px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>🎱 Vietlott Văn Phòng Live</h1>
+        <div class="sub" id="statusText">Đang kết nối chế độ xem trực tiếp...</div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <span class="badge"><span class="dot viewer" id="roleDot"></span><span id="roleLabel">Người xem (View-only)</span></span>
+        <button class="ghost" id="btnHostLogin">Đăng nhập Chủ trì</button>
+        <button class="ghost host-only" id="btnHostLogout">Thoát Host</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Kết quả quay thưởng trực tiếp</h2>
+        <div class="balls">
+          <div class="ball" id="b1">--</div>
+          <div class="ball" id="b2">--</div>
+          <div class="ball" id="b3">--</div>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="v" id="jackpotVal">0đ</div><div class="k">Jackpot (3/3)</div></div>
+          <div class="stat"><div class="v" id="prize1Val">0đ</div><div class="k">Giải Nhất (2/3)</div></div>
+          <div class="stat"><div class="v" id="poolVal">0đ</div><div class="k">Quỹ liên hoan</div></div>
+        </div>
+        <div class="row host-only">
+          <button class="gold" id="btnSpin">Quay số trực tiếp</button>
+          <button class="ghost" id="btnNewRound">Kỳ mới (cộng dồn)</button>
+        </div>
+        <div class="host-only" style="margin-top:12px;">
+          <div class="row">
+            <input id="ticketPriceInput" type="number" step="5000" placeholder="Giá vé (VD: 20000)" />
+            <input id="rolloverInput" type="number" step="10000" placeholder="Jackpot dồn kỳ trước" />
+            <button id="btnSaveConfig">Lưu quỹ</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Đăng ký vé (01–20)</h2>
+        <div class="row">
+          <input id="playerName" placeholder="Tên người chơi (VD: Minh)" />
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.9rem;">
+            <input type="checkbox" id="paidCheck" style="min-width:auto;flex:0;" /> Đã CK
+          </label>
+        </div>
+        <div class="num-grid" id="numGrid"></div>
+        <div class="row">
+          <button class="ghost" id="btnQuickPick">Chọn nhanh</button>
+          <button id="btnAddTicket">Gửi vé</button>
+        </div>
+        <p class="note">
+          Người xem có thể mở link trên PC/điện thoại để theo dõi bóng số và bảng dò vé theo thời gian thực.
+          Nút quay và chỉnh quỹ chỉ mở cho Chủ trì.
+        </p>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px;">
+      <h2>Danh sách vé & tự động dò số (<span id="ticketCount">0</span> vé)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Người chơi</th>
+              <th>Bộ số</th>
+              <th>CK</th>
+              <th>Trùng</th>
+              <th>Hạng giải</th>
+              <th class="host-only">Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="ticketTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="pinModal">
+    <div class="modal">
+      <h2 style="margin:0 0 8px;">Xác thực Chủ trì</h2>
+      <p class="note" style="margin:0 0 12px;">Nhập mã PIN của bạn để mở quyền quay số và quản lý kỳ.</p>
+      <input id="pinInput" type="password" placeholder="Mã PIN" style="width:100%;margin-bottom:12px;" />
+      <div class="row" style="margin-top:0;">
+        <button id="btnConfirmPin" style="flex:1;">Xác nhận</button>
+        <button class="ghost" id="btnCancelPin">Hủy</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    // 1. CẤU HÌNH FIREBASE REALTIME DATABASE (thay bằng dự án của bạn)
+    // Đặt USE_FIREBASE = true sau khi dán config và bật Realtime Database.
+    const USE_FIREBASE = false;
+    const HOST_PIN_HASH = "2468"; // Chỉ chống bấm nhầm nội bộ; bảo mật thật hãy đặt Firebase Rules theo Auth/UID.
+    const ROOM_PATH = "vietlott_office_room_1";
+
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:000000000000"
+    };
+
+    const state = {
+      isHost: false,
+      ticketPrice: 20000,
+      rollover: 0,
+      winning: [],
+      tickets: []
+    };
+    let selectedNums = [];
+    let dbRef = null;
+    let fbSet = null;
+
+    const $ = (id) => document.getElementById(id);
+    const fmtVND = (n) => new Intl.NumberFormat("vi-VN").format(Math.round(n || 0)) + "đ";
+
+    function buildNumGrid() {
+      const grid = $("numGrid");
+      grid.innerHTML = "";
+      for (let i = 1; i <= 20; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "num-btn";
+        btn.textContent = String(i).padStart(2, "0");
+        btn.onclick = () => {
+          if (selectedNums.includes(i)) {
+            selectedNums = selectedNums.filter(x => x !== i);
+          } else {
+            if (selectedNums.length >= 3) selectedNums.shift();
+            selectedNums.push(i);
+          }
+          selectedNums.sort((a, b) => a - b);
+          renderNumGrid();
+        };
+        grid.appendChild(btn);
+      }
+      renderNumGrid();
+    }
+
+    function renderNumGrid() {
+      [...$("numGrid").children].forEach((btn, idx) => {
+        btn.classList.toggle("active", selectedNums.includes(idx + 1));
+      });
+    }
+
+    function applyRoleUI() {
+      document.body.classList.toggle("is-host", state.isHost);
+      $("roleLabel").textContent = state.isHost ? "Chủ trì (Host)" : "Người xem (View-only)";
+      $("roleDot").classList.toggle("viewer", !state.isHost);
+      $("btnHostLogin").style.display = state.isHost ? "none" : "inline-flex";
+    }
+
+    function renderAll() {
+      const w = state.winning || [];
+      $("b1").textContent = w[0] ? String(w[0]).padStart(2, "0") : "--";
+      $("b2").textContent = w[1] ? String(w[1]).padStart(2, "0") : "--";
+      $("b3").textContent = w[2] ? String(w[2]).padStart(2, "0") : "--";
+
+      const tickets = state.tickets || [];
+      const paidCount = tickets.filter(t => t.paid).length;
+      const totalCollected = paidCount * (state.ticketPrice || 20000);
+      const jackpot = totalCollected * 0.5 + (state.rollover || 0);
+      const prize1 = totalCollected * 0.3;
+      const pool = totalCollected * 0.2;
+
+      $("jackpotVal").textContent = fmtVND(jackpot);
+      $("prize1Val").textContent = fmtVND(prize1);
+      $("poolVal").textContent = fmtVND(pool);
+      $("ticketPriceInput").value = state.ticketPrice || 20000;
+      $("rolloverInput").value = state.rollover || 0;
+      $("ticketCount").textContent = tickets.length;
+
+      const tbody = $("ticketTable");
+      tbody.innerHTML = "";
+      tickets.forEach((t, i) => {
+        const hits = w.length === 3 ? t.numbers.filter(n => w.includes(n)).length : 0;
+        let rank = "Chờ quay";
+        let cls = "";
+        if (w.length === 3) {
+          if (!t.paid) rank = "Chưa CK";
+          else if (hits === 3) { rank = "JACKPOT"; cls = "hit-3"; }
+          else if (hits === 2) { rank = "Giải Nhất"; cls = "hit-2"; }
+          else rank = "Trượt";
+        }
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${escapeHtml(t.name)}</td>
+          <td>${t.numbers.map(n => String(n).padStart(2, "0")).join(" - ")}</td>
+          <td>${t.paid ? "Có" : "Không"}</td>
+          <td>${w.length === 3 ? hits + "/3" : "-"}</td>
+          <td class="${cls}">${rank}</td>
+          <td class="host-only"><button class="danger" data-del="${i}" style="padding:5px 9px;font-size:0.8rem;">Xóa</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll("[data-del]").forEach(btn => {
+        btn.onclick = () => {
+          if (!state.isHost) return;
+          const idx = Number(btn.dataset.del);
+          const next = [...state.tickets];
+          next.splice(idx, 1);
+          saveState({ tickets: next });
+        };
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    async function saveState(patch) {
+      Object.assign(state, patch);
+      renderAll();
+      const payload = {
+        ticketPrice: state.ticketPrice,
+        rollover: state.rollover,
+        winning: state.winning,
+        tickets: state.tickets,
+        updatedAt: Date.now()
+      };
+      localStorage.setItem(ROOM_PATH, JSON.stringify(payload));
+      if (USE_FIREBASE && dbRef && fbSet) {
+        await fbSet(dbRef, payload);
+      }
+    }
+
+    async function initStorage() {
+      const localRaw = localStorage.getItem(ROOM_PATH);
+      if (localRaw) {
+        try { Object.assign(state, JSON.parse(localRaw)); } catch {}
+      }
+
+      if (!USE_FIREBASE) {
+        $("statusText").textContent = "Đang chạy chế độ Local Preview (bật USE_FIREBASE = true để đồng bộ đa thiết bị)";
+        renderAll();
+        return;
+      }
+
+      const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+      const { getDatabase, ref, onValue, set } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+      const app = initializeApp(firebaseConfig);
+      const db = getDatabase(app);
+      dbRef = ref(db, ROOM_PATH);
+      fbSet = set;
+
+      onValue(dbRef, (snap) => {
+        const data = snap.val();
+        if (data) {
+          state.ticketPrice = data.ticketPrice ?? 20000;
+          state.rollover = data.rollover ?? 0;
+          state.winning = Array.isArray(data.winning) ? data.winning : [];
+          state.tickets = Array.isArray(data.tickets) ? data.tickets : [];
+          $("statusText").textContent = "Đã đồng bộ trực tiếp (Realtime)";
+          renderAll();
+        }
+      });
+    }
+
+    // Host PIN modal
+    $("btnHostLogin").onclick = () => { $("pinInput").value = ""; $("pinModal").classList.add("open"); };
+    $("btnCancelPin").onclick = () => $("pinModal").classList.remove("open");
+    $("btnConfirmPin").onclick = () => {
+      if ($("pinInput").value === HOST_PIN_HASH) {
+        state.isHost = true;
+        sessionStorage.setItem("vietlott_host", "1");
+        $("pinModal").classList.remove("open");
+        applyRoleUI();
+        renderAll();
+      } else {
+        alert("Sai mã PIN!");
+      }
+    };
+    $("btnHostLogout").onclick = () => {
+      state.isHost = false;
+      sessionStorage.removeItem("vietlott_host");
+      applyRoleUI();
+      renderAll();
+    };
+
+    // Ticket actions
+    $("btnQuickPick").onclick = () => {
+      const pool = Array.from({ length: 20 }, (_, i) => i + 1);
+      selectedNums = [];
+      while (selectedNums.length < 3) {
+        const idx = Math.floor(Math.random() * pool.length);
+        selectedNums.push(pool.splice(idx, 1)[0]);
+      }
+      selectedNums.sort((a, b) => a - b);
+      renderNumGrid();
+    };
+
+    $("btnAddTicket").onclick = () => {
+      const name = $("playerName").value.trim();
+      if (!name) return alert("Nhập tên người chơi.");
+      if (selectedNums.length !== 3) return alert("Chọn đủ 3 số từ 01–20.");
+      const next = [...state.tickets, { name, numbers: [...selectedNums], paid: $("paidCheck").checked }];
+      $("playerName").value = "";
+      $("paidCheck").checked = false;
+      selectedNums = [];
+      renderNumGrid();
+      saveState({ tickets: next });
+    };
+
+    // Host actions
+    $("btnSaveConfig").onclick = () => {
+      if (!state.isHost) return;
+      saveState({
+        ticketPrice: Math.max(1000, Number($("ticketPriceInput").value) || 20000),
+        rollover: Math.max(0, Number($("rolloverInput").value) || 0)
+      });
+    };
+
+    $("btnSpin").onclick = async () => {
+      if (!state.isHost) return;
+      const pool = Array.from({ length: 20 }, (_, i) => i + 1);
+      const picked = [];
+      const balls = [$("b1"), $("b2"), $("b3")];
+      for (let i = 0; i < 3; i++) {
+        const start = Date.now();
+        while (Date.now() - start < 750) {
+          balls[i].textContent = String(Math.floor(Math.random() * 20) + 1).padStart(2, "0");
+          await new Promise(r => setTimeout(r, 65));
+        }
+        const idx = Math.floor(Math.random() * pool.length);
+        const num = pool.splice(idx, 1)[0];
+        picked.push(num);
+        balls[i].textContent = String(num).padStart(2, "0");
+      }
+      picked.sort((a, b) => a - b);
+      await saveState({ winning: picked });
+    };
+
+    $("btnNewRound").onclick = () => {
+      if (!state.isHost) return;
+      const w = state.winning || [];
+      const tickets = state.tickets || [];
+      const paidCount = tickets.filter(t => t.paid).length;
+      const totalCollected = paidCount * (state.ticketPrice || 20000);
+      const curJackpot = totalCollected * 0.5 + (state.rollover || 0);
+      const hasJackpotWinner = w.length === 3 && tickets.some(t => t.paid && t.numbers.every(n => w.includes(n)));
+      const nextRollover = hasJackpotWinner ? 0 : Math.round(curJackpot);
+      saveState({ rollover: nextRollover, winning: [], tickets: [] });
+    };
+
+    if (sessionStorage.getItem("vietlott_host") === "1") state.isHost = true;
+    buildNumGrid();
+    applyRoleUI();
+    initStorage();
+  </script>
+</body>
+</html>
